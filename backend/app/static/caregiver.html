@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RecoverAI — Caregiver Sentinel & Patient Management Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #030712; color: #f3f4f6; }
+    .glass { background: rgba(17, 24, 39, 0.7); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.08); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+  <!-- Header -->
+  <header class="border-b border-gray-800/80 bg-gray-900/60 backdrop-blur-md px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sticky top-0 z-40">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center font-bold text-white text-lg shadow-lg shadow-indigo-500/20">C</div>
+      <div>
+        <h1 class="font-bold text-lg text-gray-100 tracking-tight">Caregiver Sentinel Portal</h1>
+        <p class="text-xs text-indigo-400 font-medium">Patient Management & Risk Assessment Center</p>
+      </div>
+    </div>
+    
+    <div class="flex items-center gap-3 flex-wrap text-xs sm:text-sm font-medium">
+      <!-- Dynamic Patient Selector -->
+      <div class="flex items-center gap-2">
+        <label class="text-gray-400 text-xs font-semibold">Active Patient:</label>
+        <select id="patientSelect" onchange="onPatientSelected()" class="bg-gray-950 border border-indigo-500/30 rounded-xl px-3 py-1.5 text-xs text-indigo-200 font-semibold focus:outline-none focus:border-indigo-500">
+          <option value="00000000-0000-0000-0000-000000000001">Alex Carter (alex.carter@example.com)</option>
+        </select>
+      </div>
+
+      <button onclick="toggleUploadModal()" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl transition shadow-lg shadow-indigo-600/20 flex items-center gap-1.5">
+        ➕ Upload Patient AI Grounding Data
+      </button>
+
+      <a href="/patient" class="text-gray-400 hover:text-gray-200 transition">Patient App</a>
+    </div>
+  </header>
+
+  <!-- Main Caregiver Dashboard -->
+  <main class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 space-y-6">
+
+    <!-- Active Patient Profile & Grounding Data Summary Card -->
+    <div class="glass rounded-2xl p-6 space-y-4 border border-indigo-500/20 bg-gradient-to-r from-gray-900 via-gray-900 to-indigo-950/20">
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-gray-800 pb-3">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 text-[11px] font-bold">
+            🔒 Strict User Data Policy Active
+          </span>
+          <h2 id="activePatientTitle" class="text-xl font-bold text-gray-100 mt-1">Alex Carter — Personal Grounding & AI Data Profile</h2>
+        </div>
+        <button onclick="toggleUploadModal()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-indigo-300 text-xs font-semibold rounded-xl border border-slate-700 transition">
+          ✏️ Edit Grounding Memories
+        </button>
+      </div>
+
+      <!-- Grounding Memory Entries Grid -->
+      <div id="groundingMemoriesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+        <p class="text-gray-500 italic">Loading patient personal grounding data from SQLite database...</p>
+      </div>
+    </div>
+
+    <!-- Live Risk Alerts Center -->
+    <div class="glass rounded-2xl p-6 space-y-4 border border-rose-500/20">
+      <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
+          <h3 class="font-bold text-gray-100 text-base">🚨 Caregiver Emergency Alerts & Live GPS Monitor</h3>
+        </div>
+        <span class="text-xs text-rose-400 font-semibold flex items-center gap-1">
+          🔄 Live 2s Polling Active
+        </span>
+      </div>
+
+      <div id="alertsContainer" class="space-y-3">
+        <p class="text-gray-500 italic text-xs">Checking SQLite database for patient alerts...</p>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Modal: Upload Patient Personal Grounding Data -->
+  <div id="uploadModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="glass max-w-xl w-full rounded-2xl p-6 space-y-5 border border-indigo-500/30 bg-gray-900 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+        <h3 class="font-bold text-gray-100 text-base">➕ Upload Patient Grounding Data & Personal Profile</h3>
+        <button onclick="toggleUploadModal()" class="text-gray-400 hover:text-white text-lg font-bold">&times;</button>
+      </div>
+
+      <form id="uploadForm" onsubmit="handleUploadPatient(event)" class="space-y-4 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-gray-300 font-semibold mb-1">Patient Full Name *</label>
+            <input type="text" id="formFullName" required placeholder="e.g. Alex Carter" class="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2 text-gray-200 focus:outline-none focus:border-indigo-500">
+          </div>
+          <div>
+            <label class="block text-gray-300 font-semibold mb-1">Email Address *</label>
+            <input type="email" id="formEmail" required placeholder="e.g. alex@example.com" class="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2 text-gray-200 focus:outline-none focus:border-indigo-500">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-gray-300 font-semibold mb-1">Phone Number</label>
+            <input type="text" id="formPhone" placeholder="+15550192834" class="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2 text-gray-200 focus:outline-none focus:border-indigo-500">
+          </div>
+          <div>
+            <label class="block text-gray-300 font-semibold mb-1">Primary Challenge</label>
+            <input type="text" id="formChallenge" placeholder="e.g. Alcohol Use Disorder" class="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2 text-gray-200 focus:outline-none focus:border-indigo-500">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-gray-300 font-semibold mb-1">Core Motivations (AI Grounding Anchor)</label>
+          <textarea id="formMotivation" rows="2" placeholder="e.g. Being present for 6-year-old daughter; missed her school event due to hangover in past." class="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2 text-gray-200 focus:outline-none focus:border-indigo-500"></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-gray-300 font-semibold mb-1">High Risk Triggers</label>
+            <textarea id="formTriggers" rows="2" placeholder="e.g. Late evening work stress, perfectionism." class="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2 text-gray-200 focus:outline-none focus:border-indigo-500"></textarea>
+          </div>
+          <div>
+            <label class="block text-gray-300 font-semibold mb-1">Proven Coping Strategies</label>
+            <textarea id="formCoping" rows="2" placeholder="e.g. 20-min outdoor walk, gym workout, talking with spouse Sarah." class="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2 text-gray-200 focus:outline-none focus:border-indigo-500"></textarea>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-gray-300 font-semibold mb-1">Personal Background & Caregiver Notes</label>
+          <textarea id="formBackground" rows="2" placeholder="e.g. 34yo Software PM in Austin TX, married to Sarah Carter." class="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2 text-gray-200 focus:outline-none focus:border-indigo-500"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-2">
+          <button type="button" onclick="toggleUploadModal()" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-xl font-semibold">Cancel</button>
+          <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-bold transition shadow-lg shadow-indigo-600/30">
+            💾 Save Grounding Data & Index AI Memory
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer class="border-t border-gray-900 py-4 text-center text-xs text-gray-500">
+    RecoverAI Sentinel Caregiver Portal &copy; 2026. SQLite Database Persistent Active.
+  </footer>
+
+  <script>
+    function toggleUploadModal() {
+      const modal = document.getElementById('uploadModal');
+      modal.classList.toggle('hidden');
+    }
+
+    async function loadPatientsList() {
+      try {
+        const res = await fetch('/v1/caregiver/patients');
+        if (!res.ok) return;
+        const patients = await res.json();
+        const select = document.getElementById('patientSelect');
+        if (patients.length) {
+          select.innerHTML = patients.map(p => `
+            <option value="${p.id}">${p.full_name} (${p.email})</option>
+          `).join('');
+        }
+        loadActivePatientProfile();
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function loadActivePatientProfile() {
+      const select = document.getElementById('patientSelect');
+      const patientId = select.value;
+      if (!patientId) return;
+
+      try {
+        const res = await fetch(`/v1/caregiver/patient/${patientId}/profile`);
+        if (!res.ok) return;
+        const data = await res.json();
+
+        document.getElementById('activePatientTitle').innerText = `${data.patient.full_name} — Personal Grounding & AI Data Profile`;
+
+        const grid = document.getElementById('groundingMemoriesGrid');
+        if (!data.grounding_memories.length) {
+          grid.innerHTML = `<p class="text-gray-500 italic col-span-2">No personal grounding memories uploaded for this patient yet. Click 'Upload Patient AI Grounding Data' to add.</p>`;
+          return;
+        }
+
+        grid.innerHTML = data.grounding_memories.map(m => `
+          <div class="p-3 bg-gray-950 border border-gray-800 rounded-xl space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="px-2 py-0.5 rounded bg-indigo-950 text-indigo-300 font-bold text-[10px] border border-indigo-800">
+                ${m.type.toUpperCase()}
+              </span>
+              <span class="text-gray-500 text-[10px]">${m.created_at ? new Date(m.created_at).toLocaleDateString() : ''}</span>
+            </div>
+            <p class="text-gray-200 leading-relaxed">${m.content}</p>
+          </div>
+        `).join('');
+
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function onPatientSelected() {
+      loadActivePatientProfile();
+    }
+
+    async function handleUploadPatient(event) {
+      event.preventDefault();
+      const payload = {
+        full_name: document.getElementById('formFullName').value,
+        email: document.getElementById('formEmail').value,
+        phone_number: document.getElementById('formPhone').value,
+        primary_challenge: document.getElementById('formChallenge').value,
+        motivation: document.getElementById('formMotivation').value,
+        triggers: document.getElementById('formTriggers').value,
+        coping_strategies: document.getElementById('formCoping').value,
+        personal_background: document.getElementById('formBackground').value
+      };
+
+      try {
+        const res = await fetch('/v1/caregiver/patient', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        if (res.ok) {
+          alert(`✅ ${data.message}`);
+          toggleUploadModal();
+          document.getElementById('uploadForm').reset();
+          loadPatientsList();
+        } else {
+          alert('Error uploading patient grounding data.');
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function loadAlerts() {
+      try {
+        const res = await fetch('/v1/caregiver/demo-alerts');
+        if (!res.ok) return;
+        const alerts = await res.json();
+        const container = document.getElementById('alertsContainer');
+
+        if (!alerts.length) {
+          container.innerHTML = `<p class="text-gray-500 italic text-xs">No active risk alerts recorded in SQLite.</p>`;
+          return;
+        }
+
+        container.innerHTML = alerts.map(a => {
+          let badgeColor = 'bg-amber-950 text-amber-300 border-amber-800';
+          if (a.risk_tier === 'Critical') badgeColor = 'bg-rose-950 text-rose-300 border-rose-800 animate-pulse';
+
+          const hasGps = a.trigger_reason.includes('https://maps.google.com/?q=');
+          let mapsUrl = null;
+          if (hasGps) {
+            const match = a.trigger_reason.match(/(https:\/\/maps\.google\.com\/\?q=[0-9.,-]+)/);
+            if (match) mapsUrl = match[1];
+          }
+
+          return `
+            <div class="p-4 bg-gray-950 border border-gray-800 rounded-xl space-y-2 text-xs">
+              <div class="flex items-center justify-between flex-wrap gap-2">
+                <span class="px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${badgeColor}">
+                  🚨 ${a.risk_tier} Risk Alert
+                </span>
+                <span class="text-gray-500 text-[11px]">${new Date(a.created_at).toLocaleString()}</span>
+              </div>
+
+              <p class="text-gray-200 font-medium leading-relaxed">${a.trigger_reason}</p>
+
+              <div class="flex items-center justify-between pt-2 border-t border-gray-900 flex-wrap gap-2">
+                ${mapsUrl ? `
+                  <a href="${mapsUrl}" target="_blank" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg text-[11px] transition flex items-center gap-1 shadow-lg shadow-emerald-600/20">
+                    📍 Open Live GPS Map Location
+                  </a>
+                ` : `<span></span>`}
+
+                ${a.is_acknowledged ? `
+                  <span class="text-emerald-400 font-bold flex items-center gap-1">✓ Acknowledged</span>
+                ` : `
+                  <button onclick="acknowledgeAlert('${a.id}')" class="px-3 py-1 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded-lg text-[11px] transition">
+                    Acknowledge Alert
+                  </button>
+                `}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function acknowledgeAlert(alertId) {
+      try {
+        const res = await fetch(`/v1/caregiver/demo-acknowledge/${alertId}`, { method: 'POST' });
+        if (res.ok) {
+          loadAlerts();
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    window.onload = () => {
+      loadPatientsList();
+      loadAlerts();
+      setInterval(loadAlerts, 2000);
+    };
+  </script>
+</body>
+</html>
